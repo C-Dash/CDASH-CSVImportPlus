@@ -101,7 +101,8 @@ return [
     'navigation' => [
         'AdminModule' => [
             [
-                'label' => 'CSV Import',
+                // Modified by pbc for CDASH Project
+                'label' => 'CSV Import (CDASH Mod)',
                 'route' => 'admin/csvimport',
                 'resource' => 'CSVImport\Controller\Index',
                 'pages' => [
