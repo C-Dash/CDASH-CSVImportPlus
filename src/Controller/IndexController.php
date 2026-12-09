@@ -11,6 +11,7 @@ use Omeka\Service\Exception\ConfigException;
 use Omeka\Settings\UserSettings;
 use Omeka\Stdlib\Message;
 use Laminas\Mvc\Controller\AbstractActionController;
+use Laminas\Session\Container;
 use Laminas\View\Model\ViewModel;
 
 class IndexController extends AbstractActionController
@@ -80,6 +81,8 @@ class IndexController extends AbstractActionController
             'comment',
         ]));
 
+        $sessionContainer = new Container('CSVImport');
+
         if (!empty($files)) {
             $importForm = $this->getForm(ImportForm::class);
             $post = array_merge_recursive(
@@ -103,6 +106,7 @@ class IndexController extends AbstractActionController
             $post['media_type'] = $mediaType;
             $tempPath = $this->getTempPath();
             $this->moveToTemp($post['source']['tmp_name']);
+            $sessionContainer->filepath = $tempPath;
 
             // One line commented by pbc
             // $args = $this->cleanArgs($post);
@@ -187,6 +191,11 @@ class IndexController extends AbstractActionController
             $form = $this->getForm(MappingForm::class, $mappingOptions);
             $form->setData($post);
             if ($form->isValid()) {
+                // Abort if we don't see the file path we're expecting from the previous step
+                if (!isset($sessionContainer->filepath) || $post['filepath'] !== $sessionContainer->filepath) {
+                    $this->messenger()->addError('Invalid file path.'); // @translate
+                    return $this->redirect()->toRoute('admin/csvimport');
+                }
                 if (isset($post['basic-settings']) || isset($post['advanced-settings'])) {
                     // Flatten basic and advanced settings back into single level
                     $post = array_merge($post, $post['basic-settings'], $post['advanced-settings']);
@@ -205,10 +214,11 @@ class IndexController extends AbstractActionController
                         htmlspecialchars($this->url()->fromRoute('admin/id', ['controller' => 'job', 'id' => $job->getId()]))
                     ),
                     $job->getId(),
-                   '</a>'
+                    '</a>'
                 );
                 $message->setEscapeHtml(false);
                 $this->messenger()->addSuccess($message);
+                unset($sessionContainer->filepath);
                 return $this->redirect()->toRoute('admin/csvimport/past-imports', ['action' => 'browse'], true);
             }
 
