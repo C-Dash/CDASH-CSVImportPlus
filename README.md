@@ -9,6 +9,37 @@ Most often, the import will create new Omeka S items. It is also possible to imp
 
 See the [Omeka S user manual](http://omeka.org/s/docs/user-manual/modules/csvimport/) for user documentation.
 
+CDASH modifications
+-------------------
+
+This is "CDASH CSV Import Plus", a fork of [CSV Import] maintained for the CDASH
+project. It follows the upstream releases (version `x.y.z.c` is based on
+upstream `x.y.z`) and adds the following.
+
+### Saved mappings
+
+The import form has an optional "Saved mappings" upload (`.json`). After a
+successful import, copy the JSON arguments from the job details into a file.
+Uploading that file with a new source file skips the mapping screen and starts
+the import directly with the saved settings.
+
+### Site assignment
+
+The "Sites" setting (`o:site`) applies to items:
+
+| Sites setting | create | append | revise / update / replace |
+|---|---|---|---|
+| empty | sites set to assign new items | unchanged | unchanged |
+| filled | the listed sites | listed sites added | replaced by the listed sites |
+
+"Empty" covers `""`, `null`, `[]`, `[""]` and a missing key. Site ids that do
+not exist are ignored, with a warning in the job log. The job log also states
+how sites will be handled.
+
+The mapping screen pre-fills Sites with your default sites. Clear the field for
+an update that must not change sites. In a reusable saved mapping file, use
+`"o:site": ""` unless the import really must assign specific sites.
+
 Installation
 ------------
 

@@ -120,6 +120,9 @@ class Import extends AbstractJob
         $this->resourceType = $this->getArg('resource_type', 'items');
         $this->importResource = $this->resourceType === 'resources';
 
+        // CDASH: normalise and check the sites before the mappings copy the args.
+        $this->prepareSiteArgs();
+
         $this->mappings = [];
         $mappingClasses = $config['mappings'][$this->resourceType];
         foreach ($mappingClasses as $mappingClass) {
@@ -436,6 +439,8 @@ class Import extends AbstractJob
                         $response = $this->updateRevise($this->resourceType, $id, $data[$key], self::ACTION_UPDATE);
                         break;
                     case self::ACTION_REPLACE:
+                        // CDASH: a full replace must not drop sites that were not set.
+                        $data[$key] = $this->keepCurrentSites($id, $data[$key]);
                         $response = $this->api->update($this->resourceType, $id, $data[$key], $fileData, $options);
                         break;
                 }
@@ -906,7 +911,8 @@ class Import extends AbstractJob
         $merged = array_merge_recursive($currentValues, $newValues);
 
         // Merge lists of ids.
-        $names = ['o:item_set', 'o:item', 'o:media'];
+        // CDASH: "o:site" added so that "append" adds sites instead of replacing them.
+        $names = ['o:item_set', 'o:item', 'o:media', 'o:site'];
         foreach ($names as $name) {
             if (isset($currentData[$name])) {
                 if (isset($newData[$name])) {
@@ -1091,6 +1097,71 @@ class Import extends AbstractJob
 
         $source = new $sources[$mediaType];
         return $source;
+    }
+
+    /**
+     * CDASH: normalise the "o:site" argument and log how sites will be handled.
+     *
+     * Saved mapping files may hold "", null, [""], a single id as a string, or
+     * ids of sites that no longer exist. The result is a list of unique ids of
+     * existing sites, possibly empty. An empty list means "don't touch sites":
+     * new items get the sites set to assign new items, existing items keep theirs.
+     */
+    protected function prepareSiteArgs()
+    {
+        $args = &$this->args;
+        $siteIds = $args['o:site'] ?? [];
+        if (!is_array($siteIds)) {
+            $siteIds = [$siteIds];
+        }
+
+        $validIds = [];
+        foreach ($siteIds as $siteId) {
+            if (!is_numeric($siteId) || (int) $siteId <= 0) {
+                continue;
+            }
+            $siteId = (int) $siteId;
+            try {
+                $this->api->read('sites', $siteId);
+                $validIds[$siteId] = $siteId;
+            } catch (\Exception $e) {
+                $this->logger->warn(new Message('Site #%d does not exist and is ignored.', // @translate
+                    $siteId));
+            }
+        }
+        $args['o:site'] = array_values($validIds);
+
+        if (!in_array($this->resourceType, ['items', 'resources'])) {
+            return;
+        }
+        if ($args['o:site']) {
+            $this->logger->info(new Message('Sites: assigning to %s (with "append", sites are added; other updates replace them).', // @translate
+                implode(', ', $args['o:site'])));
+        } else {
+            $this->logger->info('Sites: none set. New items get the sites set to assign new items; existing items keep their sites.'); // @translate
+        }
+    }
+
+    /**
+     * CDASH: copy the current sites of an item into data that does not set them.
+     *
+     * A full ("replace") update removes every site that is not passed.
+     *
+     * @param int $id
+     * @param array $data
+     * @return array
+     */
+    protected function keepCurrentSites($id, array $data)
+    {
+        if ($this->resourceType !== 'items' || array_key_exists('o:site', $data)) {
+            return $data;
+        }
+        $item = $this->api->read('items', $id)->getContent();
+        $data['o:site'] = [];
+        foreach ($item->sites() as $site) {
+            $data['o:site'][] = ['o:id' => $site->id()];
+        }
+        return $data;
     }
 
     /**

@@ -211,6 +211,8 @@ class MappingForm extends Form
                         ],
                         'options' => [
                             'label' => 'Sites', // @translate
+                            // CDASH: explain how an empty or filled value acts on updates.
+                            'info' => 'Leave empty to keep existing site assignments when updating; new items then get the sites set to assign new items. With "append", the listed sites are added; other update actions replace them.', // @translate
                         ],
                     ]);
                     break;
@@ -259,6 +261,8 @@ class MappingForm extends Form
                         ],
                         'options' => [
                             'label' => 'Sites for items', // @translate
+                            // CDASH: explain how an empty or filled value acts on updates.
+                            'info' => 'Leave empty to keep existing site assignments when updating; new items then get the sites set to assign new items. With "append", the listed sites are added; other update actions replace them.', // @translate
                         ],
                     ]);
                     break;

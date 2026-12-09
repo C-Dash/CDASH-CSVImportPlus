@@ -125,7 +125,6 @@ abstract class AbstractResourceMapping extends AbstractMapping
     protected function processGlobalArgsItem()
     {
         $data = &$this->data;
-        $action = $this->args['action'];
 
         // Set columns.
         if (isset($this->args['column-item_set'])) {
@@ -142,14 +141,15 @@ abstract class AbstractResourceMapping extends AbstractMapping
         }
 
         // Set site assignments
+        // CDASH: "o:site" is normalised by the job. When it is empty, it is not
+        // sent at all: new items get the sites set to assign new items, and
+        // existing items keep their sites. (Upstream sent [] on create, so new
+        // items got no site.)
         if (!empty($this->args['o:site'])) {
             $data['o:site'] = [];
             foreach ($this->args['o:site'] as $id) {
                 $data['o:site'][] = ['o:id' => (int) $id];
             }
-        } elseif ($action === \CSVImport\Job\Import::ACTION_CREATE) {
-            // Allow assignment of no sites when creating
-            $data['o:site'] = [];
         }
     }
 
