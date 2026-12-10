@@ -3,3 +3,5 @@
 /.tx/ export-ignore
 /language/*.pot export-ignore
 /language/*.po export-ignore
+/.php_cs export-ignore
+/build-zip.sh export-ignore
