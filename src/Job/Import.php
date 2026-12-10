@@ -1100,7 +1100,7 @@ class Import extends AbstractJob
     }
 
     /**
-     * CDASH: normalise the "o:site" argument and log how sites will be handled.
+     * CDASH: normalise the "o:site" argument.
      *
      * Saved mapping files may hold "", null, [""], a single id as a string, or
      * ids of sites that no longer exist. The result is a list of unique ids of
@@ -1130,16 +1130,6 @@ class Import extends AbstractJob
             }
         }
         $args['o:site'] = array_values($validIds);
-
-        if (!in_array($this->resourceType, ['items', 'resources'])) {
-            return;
-        }
-        if ($args['o:site']) {
-            $this->logger->info(new Message('Sites: assigning to %s (with "append", sites are added; other updates replace them).', // @translate
-                implode(', ', $args['o:site'])));
-        } else {
-            $this->logger->info('Sites: none set. New items get the sites set to assign new items; existing items keep their sites.'); // @translate
-        }
     }
 
     /**

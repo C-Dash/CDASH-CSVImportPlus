@@ -33,8 +33,7 @@ The "Sites" setting (`o:site`) applies to items:
 | filled | the listed sites | listed sites added | replaced by the listed sites |
 
 "Empty" covers `""`, `null`, `[]`, `[""]` and a missing key. Site ids that do
-not exist are ignored, with a warning in the job log. The job log also states
-how sites will be handled.
+not exist are ignored, with a warning in the job log.
 
 The mapping screen pre-fills Sites with your default sites. Clear the field for
 an update that must not change sites. In a reusable saved mapping file, use
